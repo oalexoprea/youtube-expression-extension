@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <title>YouTube Expresii AI</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="head">
+        <img src="icons/icon-48.png" alt="Logo" />
+        <div>
+          <h1>YouTube Expresii AI</h1>
+          <p>TensorFlow.js • Analiză facială locală</p>
+        </div>
+        <label class="switch" title="Activează/Dezactivează pe YouTube">
+          <input type="checkbox" id="chk-enabled" checked />
+          <span class="slider"></span>
+        </label>
+      </header>
+
+      <section class="card calm-card">
+        <div class="card-head">
+          <h2>Mod Calmant / Simplificat (TSA)</h2>
+          <input type="checkbox" id="chk-calm" checked />
+        </div>
+        <div class="muted" style="white-space:normal;">
+          Emoji mare, culori pastel și stabilizare lină — fără puncte, procente sau cifre care pâlpâie.
+        </div>
+        <label class="row">
+          <span>Arată indiciu scurt („Zâmbește...”)</span>
+          <input type="checkbox" id="chk-calm-cue" checked />
+        </label>
+        <label class="row">
+          <span>Citire vocală blândă (Română)</span>
+          <input type="checkbox" id="chk-calm-voice" />
+        </label>
+      </section>
+
+      <section class="card" id="stats-card">
+        <div class="card-head">
+          <h2>Expresii detectate (tab curent)</h2>
+          <button id="btn-reset" class="btn-sm">Resetează</button>
+        </div>
+        <div id="video-title" class="muted">Deschide un video pe youtube.com</div>
+        <div id="dominant-box" class="dominant hidden"></div>
+        <div id="bars" class="bars"></div>
+        <div class="export-row">
+          <button id="btn-export-json" class="btn-sm" disabled>Export JSON</button>
+          <button id="btn-export-csv" class="btn-sm" disabled>Export CSV</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Setări detecție</h2>
+        <label class="row">
+          <span>Afișează chenar &amp; emoji pe video</span>
+          <input type="checkbox" id="chk-box" checked />
+        </label>
+        <label class="row">
+          <span>Panou HUD pe playerul YouTube</span>
+          <input type="checkbox" id="chk-hud" checked />
+        </label>
+        <label class="row" id="row-landmarks">
+          <span>Afișează 68 repere (Mod Detaliat)</span>
+          <input type="checkbox" id="chk-landmarks" checked />
+        </label>
+        <label class="row" id="row-age-gender">
+          <span>Estimează vârstă &amp; gen (Mod Detaliat)</span>
+          <input type="checkbox" id="chk-age-gender" />
+        </label>
+        <label class="row">
+          <span>Rezoluție detector</span>
+          <select id="sel-input-size">
+            <option value="320">320px (Rapid)</option>
+            <option value="416" selected>416px (Recomandat)</option>
+            <option value="512">512px (Fețe mici)</option>
+          </select>
+        </label>
+        <label class="row">
+          <span>Prag față (<span id="val-thresh">0.28</span>)</span>
+          <input type="range" id="rng-thresh" min="0.15" max="0.60" step="0.01" value="0.28" />
+        </label>
+        <label class="row">
+          <span>Frecvență analiză</span>
+          <select id="sel-fps">
+            <option value="4">4 FPS (Econom)</option>
+            <option value="8" selected>8 FPS (Echilibrat)</option>
+            <option value="12">12 FPS (Fluid)</option>
+            <option value="15">15 FPS (Maxim)</option>
+          </select>
+        </label>
+        <label class="row">
+          <span>Motor TensorFlow.js</span>
+          <select id="sel-backend">
+            <option value="webgl" selected>WebGL (GPU)</option>
+            <option value="cpu">CPU (Fallback sigur)</option>
+          </select>
+        </label>
+      </section>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
