@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "YouTube Expresii AI (TensorFlow.js)",
-  "version": "1.1.0",
-  "description": "Recunoaște în timp real expresiile faciale (emoțiile) din videoclipurile și Shorts-urile YouTube folosind TensorFlow.js direct în browser.",
+  "version": "1.1.1",
+  "description": "Recunoaște expresiile faciale din videoclipurile YouTube cu TensorFlow.js local, cu Mod Calmant pentru copii cu TSA.",
   "permissions": ["storage"],
   "host_permissions": ["https://www.youtube.com/*"],
   "action": {
