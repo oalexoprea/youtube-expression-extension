@@ -50,7 +50,7 @@ const zipName = `youtube-expression-extension-v${manifest.version}.zip`;
 const zipOut = path.resolve(root, '..', zipName);
 
 execSync(
-  `python3 -c "import os, zipfile; zf=zipfile.ZipFile('${zipOut}','w',zipfile.ZIP_DEFLATED); [zf.write(os.path.join(r,f), os.path.join('youtube-expression-extension', os.path.relpath(os.path.join(r,f), '${distDir}'))) for r,_,fs in os.walk('${distDir}') for f in fs]; zf.close()"`,
+  `python3 -c "import os, zipfile; zf=zipfile.ZipFile('${zipOut}','w',zipfile.ZIP_DEFLATED); [zf.write(os.path.join(r,f), os.path.relpath(os.path.join(r,f), '${distDir}')) for r,_,fs in os.walk('${distDir}') for f in fs]; zf.close()"`,
   { stdio: 'inherit' }
 );
 console.log(`Packaged archive: ${zipOut}`);
