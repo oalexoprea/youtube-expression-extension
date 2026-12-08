@@ -1,11 +1,13 @@
+import { getStrings, normalizeLanguage, type LanguageCode } from './i18n';
 import {
   DEFAULT_SETTINGS,
-  EXPRESSION_META,
+  getExpressionMeta,
   type ExpressionKey,
   type ExtensionSettings,
   type StatsSnapshot,
 } from './shared';
 
+const selLang = document.getElementById('sel-lang') as HTMLSelectElement;
 const chkEnabled = document.getElementById('chk-enabled') as HTMLInputElement;
 const chkCalm = document.getElementById('chk-calm') as HTMLInputElement;
 const chkCalmCue = document.getElementById('chk-calm-cue') as HTMLInputElement;
@@ -27,7 +29,66 @@ const btnReset = document.getElementById('btn-reset') as HTMLButtonElement;
 const btnExportJson = document.getElementById('btn-export-json') as HTMLButtonElement;
 const btnExportCsv = document.getElementById('btn-export-csv') as HTMLButtonElement;
 
+let activeLanguage: LanguageCode = DEFAULT_SETTINGS.language;
 let currentStats: StatsSnapshot | null = null;
+
+function setText(id: string, text: string): void {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function applyLanguage(lang: LanguageCode): void {
+  activeLanguage = lang;
+  const t = getStrings(lang);
+
+  document.documentElement.lang = lang;
+  document.title = t.popupTitle;
+
+  setText('txt-title', t.popupTitle);
+  setText('txt-subtitle', t.popupSubtitle);
+  const enableSwitch = document.getElementById('lbl-enable-switch');
+  if (enableSwitch) enableSwitch.title = t.enableSwitchTitle;
+
+  setText('txt-lang-label', t.languageLabel);
+  selLang.setAttribute('aria-label', t.languageLabel);
+
+  setText('txt-calm-heading', t.calmHeading);
+  setText('txt-calm-desc', t.calmDesc);
+  setText('txt-calm-cue', t.calmCueLabel);
+  setText('txt-calm-voice', t.calmVoiceLabel);
+
+  setText('txt-stats-heading', t.statsHeading);
+  btnReset.textContent = t.resetBtn;
+  btnExportJson.textContent = t.exportJson;
+  btnExportCsv.textContent = t.exportCsv;
+
+  setText('txt-settings-heading', t.settingsHeading);
+  setText('txt-show-box', t.showBoxLabel);
+  setText('txt-show-hud', t.showHudLabel);
+  setText('txt-show-landmarks', t.showLandmarksLabel);
+  setText('txt-show-age-gender', t.showAgeGenderLabel);
+  setText('txt-input-size', t.inputSizeLabel);
+  setText('opt-size-320', t.inputSize320);
+  setText('opt-size-416', t.inputSize416);
+  setText('opt-size-512', t.inputSize512);
+  setText('txt-thresh-label', t.thresholdLabel);
+  setText('txt-fps-label', t.fpsLabel);
+  setText('opt-fps-4', t.fps4);
+  setText('opt-fps-8', t.fps8);
+  setText('opt-fps-12', t.fps12);
+  setText('opt-fps-15', t.fps15);
+  setText('txt-backend-label', t.backendLabel);
+  setText('opt-backend-webgl', t.backendWebgl);
+  setText('opt-backend-cpu', t.backendCpu);
+}
 
 async function saveSettings(partial: Partial<ExtensionSettings>): Promise<void> {
   const res = await chrome.storage.local.get('ytExprSettings');
@@ -46,9 +107,13 @@ function syncCalmUI(calm: boolean): void {
   chkAgeGender.disabled = calm;
 }
 
-async function initSettingsUI(): Promise<void> {
-  const res = await chrome.storage.local.get('ytExprSettings');
-  const s: ExtensionSettings = { ...DEFAULT_SETTINGS, ...(res.ytExprSettings || {}) };
+function applySettingsToControls(raw: Partial<ExtensionSettings> | undefined): void {
+  const s: ExtensionSettings = {
+    ...DEFAULT_SETTINGS,
+    ...(raw || {}),
+    language: normalizeLanguage(raw?.language ?? DEFAULT_SETTINGS.language),
+  };
+  selLang.value = s.language;
   chkEnabled.checked = s.enabled;
   chkCalm.checked = s.calmMode;
   chkCalmCue.checked = s.calmShowCue;
@@ -63,8 +128,20 @@ async function initSettingsUI(): Promise<void> {
   selFps.value = String(s.fps);
   selBackend.value = s.backend;
   syncCalmUI(s.calmMode);
+  applyLanguage(s.language);
 }
 
+async function initSettingsUI(): Promise<void> {
+  const res = await chrome.storage.local.get('ytExprSettings');
+  applySettingsToControls(res.ytExprSettings as Partial<ExtensionSettings> | undefined);
+}
+
+selLang.addEventListener('change', () => {
+  const nextLang = normalizeLanguage(selLang.value);
+  applyLanguage(nextLang);
+  renderStats(currentStats);
+  void saveSettings({ language: nextLang });
+});
 chkEnabled.addEventListener('change', () => void saveSettings({ enabled: chkEnabled.checked }));
 chkCalm.addEventListener('change', () => {
   syncCalmUI(chkCalm.checked);
@@ -103,6 +180,13 @@ selBackend.addEventListener(
   () => void saveSettings({ backend: selBackend.value as 'webgl' | 'cpu' })
 );
 
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.ytExprSettings?.newValue) {
+    applySettingsToControls(changes.ytExprSettings.newValue as Partial<ExtensionSettings>);
+    renderStats(currentStats);
+  }
+});
+
 async function getActiveTabId(): Promise<number | null> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab?.id ?? null;
@@ -110,8 +194,10 @@ async function getActiveTabId(): Promise<number | null> {
 
 function renderStats(stats: StatsSnapshot | null): void {
   currentStats = stats;
+  const t = getStrings(activeLanguage);
+
   if (!stats) {
-    videoTitleEl.textContent = 'Deschide un video pe youtube.com pentru analiză.';
+    videoTitleEl.textContent = t.openYoutubeAnalyze;
     dominantBoxEl.classList.add('hidden');
     barsEl.innerHTML = '';
     btnExportJson.disabled = true;
@@ -127,8 +213,8 @@ function renderStats(stats: StatsSnapshot | null): void {
   if (!hasData) {
     dominantBoxEl.classList.add('hidden');
     barsEl.innerHTML = stats.lastError
-      ? `<div class="muted" style="color:#fda4af;">Eroare: ${stats.lastError}</div>`
-      : `<div class="muted">TF.js (${stats.backend.toUpperCase()}) • ${stats.framesAnalyzed} cadre analizate (${Math.round(stats.lastLatencyMs)}ms) — caut fețe...</div>`;
+      ? `<div class="muted" style="color:#fda4af;">${t.errorPrefix}: ${escapeHtml(stats.lastError)}</div>`
+      : `<div class="muted">${t.searchingPopup(stats.backend.toUpperCase(), stats.framesAnalyzed, Math.round(stats.lastLatencyMs))}</div>`;
     return;
   }
 
@@ -138,16 +224,21 @@ function renderStats(stats: StatsSnapshot | null): void {
 
   if (sorted.length) {
     const [topKey, topCount] = sorted[0];
-    const topMeta = EXPRESSION_META[topKey];
+    const topMeta = getExpressionMeta(topKey, activeLanguage);
     const topPct = Math.round((topCount / stats.totalDetections) * 100);
-    dominantBoxEl.textContent = `Dominantă: ${topMeta.emoji} ${topMeta.label} (${topPct}% din ${stats.totalDetections} detecții)`;
+    dominantBoxEl.textContent = t.dominantSummary(
+      topMeta.emoji,
+      topMeta.label,
+      topPct,
+      stats.totalDetections
+    );
     dominantBoxEl.classList.remove('hidden');
   }
 
   barsEl.innerHTML = sorted
     .map(([key, count]) => {
       const pct = Math.round((count / stats.totalDetections) * 100);
-      const meta = EXPRESSION_META[key];
+      const meta = getExpressionMeta(key, activeLanguage);
       return `
         <div class="bar-item">
           <div class="bar-top">
@@ -202,21 +293,22 @@ btnExportJson.addEventListener('click', () => {
   if (!currentStats) return;
   downloadBlob(
     JSON.stringify(currentStats, null, 2),
-    `youtube-expresii-${Date.now()}.json`,
+    `youtube-expressions-${Date.now()}.json`,
     'application/json'
   );
 });
 
 btnExportCsv.addEventListener('click', () => {
   if (!currentStats) return;
-  const header = 'videoTimeSec,timestamp,expression,labelRo,confidence,facesCount\n';
+  const t = getStrings(activeLanguage);
+  const header = `videoTimeSec,timestamp,expression,${t.csvLabelCol},confidence,facesCount\n`;
   const rows = currentStats.timeline
-    .map((t) => {
-      const labelRo = EXPRESSION_META[t.expression]?.label || t.expression;
-      return `${t.videoTimeSec},${new Date(t.timestamp).toISOString()},${t.expression},${labelRo},${t.confidence},${t.facesCount}`;
+    .map((item) => {
+      const label = getExpressionMeta(item.expression, activeLanguage).label;
+      return `${item.videoTimeSec},${new Date(item.timestamp).toISOString()},${item.expression},${label},${item.confidence},${item.facesCount}`;
     })
     .join('\n');
-  downloadBlob(header + rows, `youtube-expresii-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+  downloadBlob(header + rows, `youtube-expressions-${Date.now()}.csv`, 'text/csv;charset=utf-8');
 });
 
 void initSettingsUI().then(() => {

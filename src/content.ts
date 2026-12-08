@@ -1,9 +1,11 @@
 import * as faceapi from '@vladmandic/face-api';
 import type * as tfType from '@tensorflow/tfjs';
+import { getStrings, normalizeLanguage } from './i18n';
 import {
   createEmptyCounts,
   DEFAULT_SETTINGS,
-  EXPRESSION_META,
+  EXPRESSION_STYLE,
+  getExpressionMeta,
   type ExpressionKey,
   type ExtensionSettings,
   type StatsSnapshot,
@@ -60,7 +62,7 @@ function stabilizeExpression(rawScores: Record<ExpressionKey, number>): {
     expressionHistory.shift();
   }
 
-  const keys = Object.keys(EXPRESSION_META) as ExpressionKey[];
+  const keys = Object.keys(EXPRESSION_STYLE) as ExpressionKey[];
   const avg = createEmptyCounts();
   for (const frameScores of expressionHistory) {
     for (const k of keys) {
@@ -112,9 +114,10 @@ function speakCalmEmotion(emotion: ExpressionKey): void {
 
   try {
     window.speechSynthesis.cancel();
-    const meta = EXPRESSION_META[emotion];
+    const t = getStrings(settings.language);
+    const meta = getExpressionMeta(emotion, settings.language);
     const utter = new SpeechSynthesisUtterance(meta.label);
-    utter.lang = 'ro-RO';
+    utter.lang = t.speechLang;
     utter.rate = 0.88;
     utter.pitch = 1.0;
     utter.volume = 0.7;
@@ -127,8 +130,13 @@ function speakCalmEmotion(emotion: ExpressionKey): void {
 async function loadSettings(): Promise<void> {
   try {
     const res = await chrome.storage.local.get('ytExprSettings');
-    if (res.ytExprSettings) {
-      settings = { ...DEFAULT_SETTINGS, ...res.ytExprSettings };
+    const raw = res.ytExprSettings as Partial<ExtensionSettings> | undefined;
+    if (raw) {
+      settings = {
+        ...DEFAULT_SETTINGS,
+        ...raw,
+        language: normalizeLanguage(raw.language ?? DEFAULT_SETTINGS.language),
+      };
     }
   } catch {
     // Fallback to defaults
@@ -168,7 +176,7 @@ async function initModels(): Promise<void> {
     modelsReady = true;
   } catch (err) {
     lastError = err instanceof Error ? err.message : String(err);
-    console.error('[YouTube Expresii AI] Eroare la încărcarea modelelor:', err);
+    console.error('[YouTube Expressions AI] Failed to load models:', err);
   } finally {
     modelsLoading = false;
   }
@@ -235,6 +243,29 @@ function syncCanvasPosition(): void {
   }
 }
 
+function applyHUDLabels(el: HTMLDivElement): void {
+  const t = getStrings(settings.language);
+  const titleEl = el.querySelector('#yt-expr-hud-title');
+  if (titleEl) {
+    titleEl.textContent = settings.calmMode ? t.hudTitleCalm : t.hudTitleDetailed;
+  }
+  const modeBtn = el.querySelector('[data-act="calm"]') as HTMLButtonElement | null;
+  if (modeBtn) {
+    modeBtn.textContent = settings.calmMode ? t.hudToggleToDetailed : t.hudToggleToCalm;
+    modeBtn.title = t.hudToggleTitle;
+  }
+  const resetBtn = el.querySelector('[data-act="reset"]') as HTMLButtonElement | null;
+  if (resetBtn) {
+    resetBtn.textContent = t.resetBtn;
+    resetBtn.title = t.hudResetTitle;
+    resetBtn.style.display = settings.calmMode ? 'none' : 'inline-block';
+  }
+  const collapseBtn = el.querySelector('[data-act="collapse"]') as HTMLButtonElement | null;
+  if (collapseBtn) {
+    collapseBtn.title = t.hudCollapseTitle;
+  }
+}
+
 function ensureHUD(video: HTMLVideoElement): void {
   const player =
     video.closest('#movie_player') ||
@@ -245,38 +276,29 @@ function ensureHUD(video: HTMLVideoElement): void {
   if (hudEl && hudEl.isConnected && hudEl.parentElement === player) {
     hudEl.classList.toggle('calm', settings.calmMode);
     hudEl.style.display = settings.showHud && settings.enabled ? 'block' : 'none';
-    const titleEl = hudEl.querySelector('#yt-expr-hud-title');
-    if (titleEl) {
-      titleEl.textContent = settings.calmMode ? 'Emoție în video' : 'Expresii AI (TF.js)';
-    }
-    const modeBtn = hudEl.querySelector('[data-act="calm"]');
-    if (modeBtn) {
-      modeBtn.textContent = settings.calmMode ? 'Detalii' : 'Calmant';
-    }
-    const resetBtn = hudEl.querySelector('[data-act="reset"]') as HTMLElement | null;
-    if (resetBtn) {
-      resetBtn.style.display = settings.calmMode ? 'none' : 'inline-block';
-    }
+    applyHUDLabels(hudEl);
     return;
   }
 
+  const t = getStrings(settings.language);
   hudEl?.remove();
   hudEl = document.createElement('div');
   hudEl.className = settings.calmMode ? 'yt-expr-hud calm' : 'yt-expr-hud';
   hudEl.innerHTML = `
     <div class="yt-expr-hud-header">
-      <span id="yt-expr-hud-title">${settings.calmMode ? 'Emoție în video' : 'Expresii AI (TF.js)'}</span>
+      <span id="yt-expr-hud-title"></span>
       <div class="yt-expr-hud-actions">
-        <button class="yt-expr-btn" data-act="calm" title="Comută între Mod Calmant și Mod Detaliat">${settings.calmMode ? 'Detalii' : 'Calmant'}</button>
-        <button class="yt-expr-btn" data-act="reset" title="Resetează statisticile" style="display:${settings.calmMode ? 'none' : 'inline-block'}">Reset</button>
-        <button class="yt-expr-btn" data-act="collapse" title="Restrânge/Extinde">–</button>
+        <button class="yt-expr-btn" data-act="calm"></button>
+        <button class="yt-expr-btn" data-act="reset"></button>
+        <button class="yt-expr-btn" data-act="collapse">–</button>
       </div>
     </div>
     <div class="yt-expr-hud-body">
-      <div class="yt-expr-status" id="yt-expr-hud-status">Se inițializează...</div>
+      <div class="yt-expr-status" id="yt-expr-hud-status">${t.hudInitializing}</div>
       <div id="yt-expr-hud-bars"></div>
     </div>
   `;
+  applyHUDLabels(hudEl);
 
   hudEl.querySelector('[data-act="calm"]')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -307,18 +329,18 @@ function updateHUD(): void {
   const barsEl = hudEl.querySelector('#yt-expr-hud-bars') as HTMLElement | null;
   if (!statusEl || !barsEl) return;
 
+  const t = getStrings(settings.language);
+
   if (lastError) {
     statusEl.style.display = 'block';
-    statusEl.textContent = settings.calmMode ? 'Pauză scurtă...' : `Eroare: ${lastError}`;
+    statusEl.textContent = settings.calmMode ? t.hudCalmError : `${t.errorPrefix}: ${lastError}`;
     barsEl.innerHTML = '';
     return;
   }
 
   if (!modelsReady) {
     statusEl.style.display = 'block';
-    statusEl.textContent = settings.calmMode
-      ? 'Se pregătește...'
-      : 'Se încarcă modelele TensorFlow.js...';
+    statusEl.textContent = settings.calmMode ? t.hudCalmLoading : t.hudDetailedLoading;
     barsEl.innerHTML = '';
     return;
   }
@@ -327,7 +349,7 @@ function updateHUD(): void {
     statusEl.style.display = 'none';
     if (currentFaces.length > 0) {
       const top = currentFaces[0];
-      const meta = EXPRESSION_META[top.expression];
+      const meta = getExpressionMeta(top.expression, settings.language);
       barsEl.innerHTML = `
         <div class="yt-expr-calm-card">
           <span class="yt-expr-calm-emoji">${meta.emoji}</span>
@@ -342,8 +364,8 @@ function updateHUD(): void {
         <div class="yt-expr-calm-card">
           <span class="yt-expr-calm-emoji">👀</span>
           <div>
-            <div class="yt-expr-calm-label" style="font-size:13px; color:#cbd5e1;">Privim împreună</div>
-            <div class="yt-expr-calm-cue">Așteptăm o față clară</div>
+            <div class="yt-expr-calm-label" style="font-size:13px; color:#cbd5e1;">${t.hudCalmWaitingTitle}</div>
+            <div class="yt-expr-calm-cue">${t.hudCalmWaitingSub}</div>
           </div>
         </div>
       `;
@@ -354,15 +376,19 @@ function updateHUD(): void {
   statusEl.style.display = 'block';
   if (currentFaces.length > 0) {
     const top = currentFaces[0];
-    const meta = EXPRESSION_META[top.expression];
+    const meta = getExpressionMeta(top.expression, settings.language);
     const pct = Math.round(top.confidence * 100);
-    statusEl.textContent = `Acum: ${meta.emoji} ${meta.label} (${pct}%)${
-      currentFaces.length > 1 ? ` • ${currentFaces.length} fețe` : ''
-    } • ${Math.round(lastLatencyMs)}ms`;
+    statusEl.textContent = t.hudNow(
+      meta.emoji,
+      meta.label,
+      pct,
+      currentFaces.length,
+      Math.round(lastLatencyMs)
+    );
   } else {
     statusEl.textContent = totalDetections
-      ? `Nicio față în cadru (${totalDetections} detecții)`
-      : `Caut fețe • ${framesAnalyzed} cadre (${Math.round(lastLatencyMs)}ms • ${activeBackend.toUpperCase()})`;
+      ? t.hudNoFaceWithDetections(totalDetections)
+      : t.hudSearching(framesAnalyzed, Math.round(lastLatencyMs), activeBackend.toUpperCase());
   }
 
   if (totalDetections === 0) {
@@ -378,7 +404,7 @@ function updateHUD(): void {
   barsEl.innerHTML = sorted
     .map(([key, count]) => {
       const pct = Math.round((count / totalDetections) * 100);
-      const meta = EXPRESSION_META[key];
+      const meta = getExpressionMeta(key, settings.language);
       return `
         <div class="yt-expr-bar-row">
           <div class="yt-expr-bar-top">
@@ -553,6 +579,7 @@ async function processTick(): Promise<void> {
 
     overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 
+    const t = getStrings(settings.language);
     const detectedFaces: StatsSnapshot['currentFaces'] = [];
     const now = Date.now();
 
@@ -581,7 +608,7 @@ async function processTick(): Promise<void> {
         speakCalmEmotion(chosenKey);
       }
 
-      const meta = EXPRESSION_META[chosenKey] || EXPRESSION_META.neutral;
+      const meta = getExpressionMeta(chosenKey, settings.language);
 
       totalDetections++;
       if (counts[chosenKey] !== undefined) counts[chosenKey]++;
@@ -591,12 +618,12 @@ async function processTick(): Promise<void> {
         !settings.calmMode && typeof ageGenderItem.age === 'number'
           ? Math.round(ageGenderItem.age)
           : undefined;
-      const genderRo =
+      const localizedGender =
         !settings.calmMode
           ? ageGenderItem.gender === 'male'
-            ? 'Bărbat'
+            ? t.genderMale
             : ageGenderItem.gender === 'female'
-              ? 'Femeie'
+              ? t.genderFemale
               : undefined
           : undefined;
 
@@ -604,7 +631,7 @@ async function processTick(): Promise<void> {
         expression: chosenKey,
         confidence,
         age: roundedAge,
-        gender: genderRo,
+        gender: localizedGender,
       });
 
       if (settings.showBox) {
@@ -673,7 +700,7 @@ async function processTick(): Promise<void> {
           const pct = Math.round(confidence * 100);
           const sub =
             settings.showAgeGender && roundedAge !== undefined
-              ? ` • ${genderRo || ''} ~${roundedAge} ani`
+              ? ` • ${localizedGender || ''} ~${roundedAge} ${t.ageUnit}`
               : '';
           const text = `${meta.emoji} ${meta.label} (${pct}%)${sub}`;
           const fontSize = Math.max(13, Math.round(overlayCanvas!.width / 52));
@@ -721,12 +748,13 @@ async function processTick(): Promise<void> {
 
     updateHUD();
   } catch (err) {
+    const t = getStrings(settings.language);
     const msg = err instanceof Error ? err.message : String(err);
     lastError =
       msg.includes('tainted') || msg.includes('SecurityError')
-        ? 'Cadru protejat (reclamă/DRM)'
+        ? t.protectedFrameError
         : msg.slice(0, 70);
-    console.warn('[YouTube Expresii AI] eroare cadru:', err);
+    console.warn('[YouTube Expressions AI] frame error:', err);
     updateHUD();
   } finally {
     busyFrame = false;
@@ -744,7 +772,12 @@ function restartLoop(): void {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.ytExprSettings?.newValue) {
     const prevBackend = settings.backend;
-    settings = { ...DEFAULT_SETTINGS, ...changes.ytExprSettings.newValue };
+    const raw = changes.ytExprSettings.newValue as Partial<ExtensionSettings>;
+    settings = {
+      ...DEFAULT_SETTINGS,
+      ...raw,
+      language: normalizeLanguage(raw.language ?? DEFAULT_SETTINGS.language),
+    };
     lastAnalyzedTime = -1;
     if (currentVideo) {
       ensureHUD(currentVideo);

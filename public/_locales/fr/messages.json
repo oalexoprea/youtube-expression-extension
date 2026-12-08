@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "YouTube Expressions IA (TensorFlow.js)",
+    "description": "Nom de l'extension"
+  },
+  "extShortName": {
+    "message": "YouTube Expressions IA",
+    "description": "Titre dans la barre d'outils"
+  },
+  "extDescription": {
+    "message": "Reconnaît localement les expressions faciales dans YouTube avec TensorFlow.js et un Mode Calme pour enfants TSA.",
+    "description": "Description de l'extension (max 132 caractères)"
+  }
+}

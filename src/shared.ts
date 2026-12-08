@@ -1,3 +1,5 @@
+import { getStrings, type LanguageCode } from './i18n';
+
 export type ExpressionKey =
   | 'happy'
   | 'neutral'
@@ -8,6 +10,7 @@ export type ExpressionKey =
   | 'disgusted';
 
 export interface ExtensionSettings {
+  language: LanguageCode;
   enabled: boolean;
   calmMode: boolean;
   calmShowCue: boolean;
@@ -23,6 +26,7 @@ export interface ExtensionSettings {
 }
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
+  language: 'en',
   enabled: true,
   calmMode: true,
   calmShowCue: true,
@@ -37,60 +41,60 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   backend: 'webgl',
 };
 
-export const EXPRESSION_META: Record<
+export const EXPRESSION_STYLE: Record<
   ExpressionKey,
-  { label: string; color: string; calmColor: string; emoji: string; cue: string }
+  { color: string; calmColor: string; emoji: string }
 > = {
   happy: {
-    label: 'Fericit',
     color: '#10b981',
     calmColor: '#86efac',
     emoji: '😊',
-    cue: 'Zâmbește — pare bucuros',
   },
   neutral: {
-    label: 'Liniștit',
     color: '#38bdf8',
     calmColor: '#bae6fd',
     emoji: '😌',
-    cue: 'Față relaxată',
   },
   sad: {
-    label: 'Trist',
     color: '#60a5fa',
     calmColor: '#c7d2fe',
     emoji: '😢',
-    cue: 'Colțurile gurii sunt jos',
   },
   surprised: {
-    label: 'Surprins',
     color: '#f59e0b',
     calmColor: '#fde68a',
     emoji: '😮',
-    cue: 'Ochi mari, sprâncene sus',
   },
   angry: {
-    label: 'Supărat',
     color: '#ef4444',
     calmColor: '#fecaca',
     emoji: '😠',
-    cue: 'Sprâncene încruntate',
   },
   fearful: {
-    label: 'Speriat',
     color: '#a855f7',
     calmColor: '#e9d5ff',
     emoji: '😨',
-    cue: 'Ochi larg deschiși',
   },
   disgusted: {
-    label: 'Dezgustat',
     color: '#84cc16',
     calmColor: '#d9f99d',
     emoji: '🤢',
-    cue: 'Strâmbă din nas',
   },
 };
+
+export function getExpressionMeta(
+  key: ExpressionKey,
+  lang: LanguageCode | unknown
+): { label: string; cue: string; color: string; calmColor: string; emoji: string } {
+  const style = EXPRESSION_STYLE[key] || EXPRESSION_STYLE.neutral;
+  const t = getStrings(lang);
+  const tr = t.expressions[key] || t.expressions.neutral;
+  return {
+    ...style,
+    label: tr.label,
+    cue: tr.cue,
+  };
+}
 
 export interface TimelineEntry {
   videoTimeSec: number;

@@ -1,25 +1,28 @@
-# YouTube Expresii AI (Chrome Extension MV3 + TensorFlow.js)
+# YouTube Expressions AI (Chrome Extension MV3 + TensorFlow.js)
 
-Extensie Chrome (Manifest V3) care detectează și analizează în timp real expresiile faciale din videoclipurile și Shorts-urile YouTube, rulând 100% local cu TensorFlow.js.
+Chrome extension (Manifest V3) that detects and analyzes facial expressions in real time on YouTube videos and Shorts, running 100% locally with TensorFlow.js.
 
-## Funcționalități (v1.1.0)
+Primary language is **English**, with built-in support for **French (`Français`)** and **Romanian (`Română`)** — both in the popup/overlay/voice readout language switcher and in Chrome Web Store `_locales` (`en`, `fr`, `ro`).
 
-- **Mod Calmant / Simplificat (TSA)**: chenare pastel rotunjite, emoji mare cu cuvânt clar, stabilizare temporală anti-flicker, indiciu vizual scurt și opțiune de citire vocală blândă în română.
-- **Mod Detaliat**: chenare per emoție cu procent de încredere, 68 repere faciale, estimare vârstă și gen, distribuție live și export cronologie în JSON/CSV.
-- **100% Local**: modelele `tiny_face_detector`, `face_landmark_68_tiny`, `face_expression` și `age_gender` sunt împachetate local, fără server extern.
+## Features (v1.2.0)
 
-## Dezvoltare & Build
+- **Multi-language (EN / FR / RO)**: switch instantly between English (default), French, and Romanian in the popup; updates the popup UI, YouTube HUD, canvas labels/cues, gentle voice readout (`en-US` / `fr-FR` / `ro-RO`), and CSV exports.
+- **Calm / Simplified Mode (ASD)**: rounded pastel frames, large emoji with clear label, anti-flicker temporal smoothing, optional short visual cue, and optional gentle voice readout.
+- **Detailed Mode**: per-emotion bounding boxes with confidence percentages, 68 facial landmarks, optional age & gender estimation, live distribution chart, and JSON/CSV timeline export.
+- **100% Local**: `tiny_face_detector`, `face_landmark_68_tiny`, `face_expression`, and `age_gender` models are bundled locally — no external servers.
+
+## Development & Build
 
 ```bash
 npm install
 npm run build
 ```
 
-Comanda `npm run build` compilează extensia în `dist/` și generează arhiva versionată `youtube-expression-extension-v<versiune>.zip`.
+`npm run build` runs `tsc --noEmit && node build.mjs`, compiles the extension into `dist/`, validates `dist/manifest.json` and `_locales/{en,fr,ro}/messages.json`, and creates `../youtube-expression-extension-v<version>.zip` for Chrome Web Store upload.
 
-## Instalare în Google Chrome (Developer Mode)
+## Install in Google Chrome (Developer Mode)
 
-1. Deschide `chrome://extensions`
-2. Activează **Developer mode** (dreapta sus).
-3. Apasă **Load unpacked** și selectează folderul `dist/`.
-4. Deschide orice videoclip pe `https://www.youtube.com`.
+1. Open `chrome://extensions`
+2. Enable **Developer mode** (top right).
+3. Click **Load unpacked** and select the `dist/` folder.
+4. Open any video on `https://www.youtube.com`.

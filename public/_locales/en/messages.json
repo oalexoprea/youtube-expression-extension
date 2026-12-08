@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "YouTube Expressions AI (TensorFlow.js)",
+    "description": "Extension display name"
+  },
+  "extShortName": {
+    "message": "YouTube Expressions AI",
+    "description": "Extension toolbar title"
+  },
+  "extDescription": {
+    "message": "Recognize facial expressions in YouTube videos locally with TensorFlow.js, featuring a Calm Mode for children with ASD.",
+    "description": "Extension description (max 132 chars for Chrome Web Store)"
+  }
+}

@@ -46,6 +46,39 @@ console.log('Chrome extension built successfully into dist/');
 const manifest = JSON.parse(
   fs.readFileSync(path.join(distDir, 'manifest.json'), 'utf8')
 );
+
+const requiredAssets = [
+  manifest.action?.default_popup,
+  ...Object.values(manifest.icons || {}),
+  ...Object.values(manifest.action?.default_icon || {}),
+  ...(manifest.content_scripts || []).flatMap((cs) => [...(cs.js || []), ...(cs.css || [])]),
+].filter(Boolean);
+
+for (const rel of requiredAssets) {
+  const full = path.join(distDir, rel);
+  if (!fs.existsSync(full)) {
+    throw new Error(`Missing manifest asset in dist/: ${rel}`);
+  }
+}
+
+if (manifest.default_locale) {
+  for (const locale of ['en', 'fr', 'ro']) {
+    const locPath = path.join(distDir, '_locales', locale, 'messages.json');
+    if (!fs.existsSync(locPath)) {
+      throw new Error(`Missing locale file in dist/: _locales/${locale}/messages.json`);
+    }
+    const msgs = JSON.parse(fs.readFileSync(locPath, 'utf8'));
+    const nameLen = msgs.extName?.message?.length ?? 0;
+    const descLen = msgs.extDescription?.message?.length ?? 0;
+    if (nameLen === 0 || nameLen > 75) {
+      throw new Error(`Invalid extName length (${nameLen}) in locale ${locale}`);
+    }
+    if (descLen === 0 || descLen > 132) {
+      throw new Error(`Invalid extDescription length (${descLen} > 132) in locale ${locale}`);
+    }
+  }
+}
+
 const zipName = `youtube-expression-extension-v${manifest.version}.zip`;
 const zipOut = path.resolve(root, '..', zipName);
 

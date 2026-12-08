@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "YouTube Expresii AI (TensorFlow.js)",
+    "description": "Numele extensiei"
+  },
+  "extShortName": {
+    "message": "YouTube Expresii AI",
+    "description": "Titlul din bara de instrumente"
+  },
+  "extDescription": {
+    "message": "Recunoaște expresiile faciale din videoclipurile YouTube cu TensorFlow.js local, cu Mod Calmant pentru copii cu TSA.",
+    "description": "Descrierea extensiei (maxim 132 caractere)"
+  }
+}

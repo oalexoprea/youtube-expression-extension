@@ -1,7 +1,7 @@
 {
   "name": "youtube-expression-extension",
-  "version": "1.1.1",
-  "description": "Extensie Chrome (MV3) cu TensorFlow.js pentru recunoasterea expresiilor faciale din videoclipuri YouTube",
+  "version": "1.2.0",
+  "description": "Chrome extension (MV3) with TensorFlow.js for real-time facial expression recognition on YouTube videos (EN/FR/RO)",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",

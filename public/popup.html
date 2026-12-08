@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="ro">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>YouTube Expresii AI</title>
+    <title>YouTube Expressions AI</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
@@ -10,39 +10,48 @@
       <header class="head">
         <img src="icons/icon-48.png" alt="Logo" />
         <div>
-          <h1>YouTube Expresii AI</h1>
-          <p>TensorFlow.js • Analiză facială locală</p>
+          <h1 id="txt-title">YouTube Expressions AI</h1>
+          <p id="txt-subtitle">TensorFlow.js • Local face analysis</p>
         </div>
-        <label class="switch" title="Activează/Dezactivează pe YouTube">
+        <label class="switch" id="lbl-enable-switch" title="Enable/Disable on YouTube">
           <input type="checkbox" id="chk-enabled" checked />
           <span class="slider"></span>
         </label>
       </header>
 
+      <div class="lang-bar">
+        <span id="txt-lang-label">Language</span>
+        <select id="sel-lang" aria-label="Language">
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+          <option value="ro">Română</option>
+        </select>
+      </div>
+
       <section class="card calm-card">
         <div class="card-head">
-          <h2>Mod Calmant / Simplificat (TSA)</h2>
+          <h2 id="txt-calm-heading">Calm / Simplified Mode (ASD)</h2>
           <input type="checkbox" id="chk-calm" checked />
         </div>
-        <div class="muted" style="white-space:normal;">
-          Emoji mare, culori pastel și stabilizare lină — fără puncte, procente sau cifre care pâlpâie.
+        <div class="muted" id="txt-calm-desc" style="white-space:normal;">
+          Large emoji, pastel colors, and smooth stabilization — no dots, percentages, or flickering numbers.
         </div>
         <label class="row">
-          <span>Arată indiciu scurt („Zâmbește...”)</span>
+          <span id="txt-calm-cue">Show short cue ("Smiling...")</span>
           <input type="checkbox" id="chk-calm-cue" checked />
         </label>
         <label class="row">
-          <span>Citire vocală blândă (Română)</span>
+          <span id="txt-calm-voice">Gentle voice readout (English)</span>
           <input type="checkbox" id="chk-calm-voice" />
         </label>
       </section>
 
       <section class="card" id="stats-card">
         <div class="card-head">
-          <h2>Expresii detectate (tab curent)</h2>
-          <button id="btn-reset" class="btn-sm">Resetează</button>
+          <h2 id="txt-stats-heading">Detected expressions (current tab)</h2>
+          <button id="btn-reset" class="btn-sm">Reset</button>
         </div>
-        <div id="video-title" class="muted">Deschide un video pe youtube.com</div>
+        <div id="video-title" class="muted">Open a video on youtube.com</div>
         <div id="dominant-box" class="dominant hidden"></div>
         <div id="bars" class="bars"></div>
         <div class="export-row">
@@ -52,49 +61,49 @@
       </section>
 
       <section class="card">
-        <h2>Setări detecție</h2>
+        <h2 id="txt-settings-heading">Detection settings</h2>
         <label class="row">
-          <span>Afișează chenar &amp; emoji pe video</span>
+          <span id="txt-show-box">Show box &amp; emoji on video</span>
           <input type="checkbox" id="chk-box" checked />
         </label>
         <label class="row">
-          <span>Panou HUD pe playerul YouTube</span>
+          <span id="txt-show-hud">HUD panel on YouTube player</span>
           <input type="checkbox" id="chk-hud" checked />
         </label>
         <label class="row" id="row-landmarks">
-          <span>Afișează 68 repere (Mod Detaliat)</span>
+          <span id="txt-show-landmarks">Show 68 landmarks (Detailed Mode)</span>
           <input type="checkbox" id="chk-landmarks" checked />
         </label>
         <label class="row" id="row-age-gender">
-          <span>Estimează vârstă &amp; gen (Mod Detaliat)</span>
+          <span id="txt-show-age-gender">Estimate age &amp; gender (Detailed Mode)</span>
           <input type="checkbox" id="chk-age-gender" />
         </label>
         <label class="row">
-          <span>Rezoluție detector</span>
+          <span id="txt-input-size">Detector resolution</span>
           <select id="sel-input-size">
-            <option value="320">320px (Rapid)</option>
-            <option value="416" selected>416px (Recomandat)</option>
-            <option value="512">512px (Fețe mici)</option>
+            <option value="320" id="opt-size-320">320px (Fast)</option>
+            <option value="416" id="opt-size-416" selected>416px (Recommended)</option>
+            <option value="512" id="opt-size-512">512px (Small faces)</option>
           </select>
         </label>
         <label class="row">
-          <span>Prag față (<span id="val-thresh">0.28</span>)</span>
+          <span><span id="txt-thresh-label">Face threshold</span> (<span id="val-thresh">0.28</span>)</span>
           <input type="range" id="rng-thresh" min="0.15" max="0.60" step="0.01" value="0.28" />
         </label>
         <label class="row">
-          <span>Frecvență analiză</span>
+          <span id="txt-fps-label">Analysis rate</span>
           <select id="sel-fps">
-            <option value="4">4 FPS (Econom)</option>
-            <option value="8" selected>8 FPS (Echilibrat)</option>
-            <option value="12">12 FPS (Fluid)</option>
-            <option value="15">15 FPS (Maxim)</option>
+            <option value="4" id="opt-fps-4">4 FPS (Battery saver)</option>
+            <option value="8" id="opt-fps-8" selected>8 FPS (Balanced)</option>
+            <option value="12" id="opt-fps-12">12 FPS (Smooth)</option>
+            <option value="15" id="opt-fps-15">15 FPS (Max)</option>
           </select>
         </label>
         <label class="row">
-          <span>Motor TensorFlow.js</span>
+          <span id="txt-backend-label">TensorFlow.js engine</span>
           <select id="sel-backend">
-            <option value="webgl" selected>WebGL (GPU)</option>
-            <option value="cpu">CPU (Fallback sigur)</option>
+            <option value="webgl" id="opt-backend-webgl" selected>WebGL (GPU)</option>
+            <option value="cpu" id="opt-backend-cpu">CPU (Safe fallback)</option>
           </select>
         </label>
       </section>
